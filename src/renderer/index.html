@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ССП Коллектор</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ag-grid-community@35.2.0/styles/ag-grid.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ag-grid-community@35.2.0/styles/ag-theme-alpine.css">
+  <style>
+    body {
+      margin: 0;
+      padding: 10px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    h1 {
+      margin: 0 0 2px 0;
+      font-size: 16px;
+    }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2px;
+      font-size: 12px;
+      gap: 10px;
+    }
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .toolbar-right {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    button {
+      padding: 3px 10px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .tab-button {
+      padding: 6px 12px;
+      font-size: 12px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      background: #f5f5f5;
+    }
+    .tab-button.active {
+      background: #4caf50;
+      color: white;
+      border-color: #4caf50;
+    }
+    .tab-content {
+      display: none;
+      margin-bottom: 10px;
+      gap: 10px;
+    }
+    .tab-content.active {
+      display: block;
+    }
+    .panel-section {
+      margin-bottom: 10px;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      background: #fafafa;
+    }
+    .panel-section h3 {
+      margin: 0 0 8px;
+      font-size: 13px;
+    }
+    .panel-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .panel-row label {
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .panel-row select,
+    .panel-row input[type="text"] {
+      padding: 4px 6px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 12px;
+      min-width: 180px;
+    }
+    .column-config-list {
+      display: grid;
+      gap: 6px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+    .column-config-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid #e0e0e0;
+      border-radius: 6px;
+      padding: 6px 8px;
+      background: white;
+    }
+    .column-config-controls {
+      display: flex;
+      gap: 4px;
+    }
+    .column-config-controls button {
+      padding: 3px 6px;
+      font-size: 11px;
+    }
+    #grid {
+      height: calc(100vh - 160px);
+      width: 100%;
+    }
+
+    /* Стили заголовков AG Grid */
+    .ag-header-cell {
+      border-right: 1px solid #d0d0d0 !important;
+    }
+    .ag-header-cell-text {
+      font-weight: 600 !important;
+      font-size: 12px !important;
+    }
+    /* Filter popup styles */
+    .filter-popup {
+      position: fixed;
+      background: white;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      z-index: 10000;
+      min-width: 280px;
+      max-width: 350px;
+      max-height: 500px;
+      display: flex;
+      flex-direction: column;
+    }
+    .filter-popup-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-bottom: 1px solid #eee;
+      font-size: 13px;
+    }
+    .filter-popup-header .close-popup {
+      background: none;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      color: #999;
+      line-height: 1;
+    }
+    .filter-popup-search {
+      padding: 8px 12px;
+      border-bottom: 1px solid #eee;
+    }
+    .filter-popup-search input {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      box-sizing: border-box;
+      font-size: 13px;
+    }
+    .filter-popup-values {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 0;
+      max-height: 250px;
+    }
+    .filter-value-list {
+      display: flex;
+      flex-direction: column;
+    }
+    .filter-value-item {
+      display: flex;
+      align-items: center;
+      padding: 4px 12px;
+      cursor: pointer;
+      gap: 8px;
+    }
+    .filter-value-item:hover {
+      background: #f0f0f0;
+    }
+    .filter-value-item .value-text {
+      flex: 1;
+      font-size: 13px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .filter-value-item .value-count {
+      color: #999;
+      font-size: 11px;
+    }
+    .filter-popup-actions {
+      display: flex;
+      gap: 8px;
+      padding: 8px 12px;
+      border-top: 1px solid #eee;
+    }
+    .filter-popup-actions button {
+      flex: 1;
+      padding: 6px;
+      font-size: 11px;
+      cursor: pointer;
+      border: 1px solid #ddd;
+      background: #f9f9f9;
+      border-radius: 4px;
+    }
+    .filter-popup-footer {
+      display: flex;
+      gap: 8px;
+      padding: 8px 12px;
+      border-top: 1px solid #eee;
+    }
+    .filter-popup-footer button {
+      flex: 1;
+      padding: 8px;
+      cursor: pointer;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+    .filter-popup-footer button.primary {
+      background: #4CAF50;
+      color: white;
+      border-color: #4CAF50;
+    }
+    .filter-popup .loading,
+    .filter-popup .error,
+    .filter-popup .no-values {
+      padding: 20px;
+      text-align: center;
+      color: #999;
+    }
+    .filter-popup .error {
+      color: #f44336;
+    }
+    .filter-range-section {
+      padding: 4px 12px;
+    }
+    .filter-range-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .filter-range-inputs {
+      margin-top: 8px;
+    }
+    .range-row {
+      margin-bottom: 6px;
+    }
+    .range-row label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .range-row input {
+      flex: 1;
+      padding: 4px 6px;
+      border: 1px solid #ddd;
+      border-radius: 3px;
+      font-size: 12px;
+    }
+
+    /* Числовые фильтры */
+    .filter-numeric-section {
+      padding: 12px;
+    }
+    .filter-numeric-row {
+      margin-bottom: 8px;
+    }
+    .filter-numeric-row label {
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .filter-numeric-row select {
+      padding: 4px 8px;
+      border: 1px solid #ddd;
+      border-radius: 3px;
+      font-size: 12px;
+    }
+    .filter-numeric-inputs {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .numeric-range-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .numeric-range-row input {
+      flex: 1;
+      padding: 6px 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+    .numeric-single-row input {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 13px;
+      box-sizing: border-box;
+    }
+
+    /* Дерево дат */
+    .filter-date-tree {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 0;
+      max-height: 350px;
+    }
+    .date-tree-list {
+      display: flex;
+      flex-direction: column;
+    }
+    .date-tree-node {
+      display: flex;
+      align-items: center;
+      padding: 3px 8px;
+      cursor: pointer;
+      gap: 6px;
+      font-size: 13px;
+    }
+    .date-tree-node:hover {
+      background: #f0f0f0;
+    }
+    .date-tree-icon {
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .date-tree-label {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .date-tree-count {
+      color: #999;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    /* Кнопка сброса фильтров */
+    #clearFiltersBtn.danger {
+      background: #fff3cd;
+      border-color: #ffc107;
+      color: #856404;
+    }
+    #clearFiltersBtn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Журнал */
+    .logs-window {
+      position: fixed;
+      top: 5%;
+      left: 5%;
+      width: 90vw;
+      height: 90vh;
+      background: #1e1e1e;
+      color: #d4d4d4;
+      border-radius: 8px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+      z-index: 10001;
+      display: flex;
+      flex-direction: column;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 13px;
+    }
+    .logs-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: #2d2d2d;
+      border-radius: 8px 8px 0 0;
+      border-bottom: 1px solid #3c3c3c;
+      flex-shrink: 0;
+    }
+    .logs-header strong {
+      font-size: 15px;
+      color: #fff;
+    }
+    .logs-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .logs-controls select {
+      background: #3c3c3c;
+      color: #d4d4d4;
+      border: 1px solid #555;
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+    .logs-controls .log-count {
+      color: #888;
+      font-size: 12px;
+    }
+    .logs-close {
+      background: none;
+      border: none;
+      font-size: 22px;
+      cursor: pointer;
+      color: #999;
+      line-height: 1;
+      padding: 0 4px;
+    }
+    .logs-close:hover {
+      color: #fff;
+    }
+    .logs-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      overflow-x: auto;
+    }
+    .logs-body::-webkit-scrollbar {
+      width: 10px;
+    }
+    .logs-body::-webkit-scrollbar-track {
+      background: #1e1e1e;
+    }
+    .logs-body::-webkit-scrollbar-thumb {
+      background: #555;
+      border-radius: 5px;
+    }
+    .logs-body::-webkit-scrollbar-thumb:hover {
+      background: #777;
+    }
+    .log-entry {
+      padding: 3px 6px;
+      border-bottom: 1px solid #2a2a2a;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      white-space: nowrap;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .log-entry:hover {
+      background: #2a2a2a;
+    }
+    .log-time {
+      color: #6a9955;
+      flex-shrink: 0;
+      min-width: 70px;
+    }
+    .log-level {
+      flex-shrink: 0;
+      font-weight: bold;
+      min-width: 55px;
+    }
+    .log-source {
+      color: #569cd6;
+      flex-shrink: 0;
+      min-width: 100px;
+    }
+    .log-message {
+      flex: 1;
+      word-break: break-all;
+      white-space: normal;
+    }
+  </style>
+</head>
+<body>
+  <h1>ССП Коллектор</h1>
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <button id="importBtn">Импорт CSV</button>
+      <button id="analysisBtn">Анализ данных</button>
+      <button id="exportBtn" disabled>Экспорт XLSX</button>
+      <button id="clearFiltersBtn" disabled title="Нет активных фильтров">✕ Очистить фильтры</button>
+      <button id="logsBtn" title="Системный журнал">📋 Журнал</button>
+      <span id="status">Готово к работе</span>
+      <span id="pageInfo"></span>
+    </div>
+    <div class="toolbar-right" id="pagination" style="display: none;">
+      <button id="prevBtn">← Назад</button>
+      <button id="nextBtn">Вперёд →</button>
+    </div>
+  </div>
+  <div class="tabs">
+    <button id="tabMainBtn" class="tab-button active">Главная</button>
+    <button id="tabAnalysisBtn" class="tab-button">Анализ данных</button>
+    <button id="tabResultsBtn" class="tab-button">Результаты</button>
+  </div>
+  <div id="tabMainPanel" class="tab-content active"></div>
+  <div id="tabAnalysisPanel" class="tab-content">
+    <div class="panel-section">
+      <div class="panel-row">
+        <button id="openXlsxBtn">Загрузить XLSX</button>
+        <span id="companiesStatus">База компаний: не загружена</span>
+      </div>
+      <div class="panel-row">
+        <label><input type="radio" name="companiesMode" value="append" checked> Пополнение</label>
+        <label><input type="radio" name="companiesMode" value="replace"> Полная замена</label>
+      </div>
+    </div>
+    <div class="panel-section">
+      <h3>Ключи сравнения</h3>
+      <div class="panel-row">
+        <label>ИНН должника (CSV): <select id="debtorInnColumn"><option value="">- выберите -</option></select></label>
+        <label>ИНН взыскателя (CSV): <select id="creditorInnColumn"><option value="">- выберите -</option></select></label>
+        <label>ИНН из компаний: <select id="companyInnColumn"><option value="">- выберите -</option></select></label>
+      </div>
+    </div>
+    <div class="panel-section">
+      <h3>Выбор столбцов для отображения в результатах</h3>
+      <div id="companyColumnsList" class="column-config-list"></div>
+      <div class="panel-row">
+        <button id="saveColumnsConfigBtn">Сохранить конфигурацию</button>
+      </div>
+    </div>
+    <div class="panel-section">
+      <div class="panel-row">
+        <button id="startEnrichmentBtn" disabled>Запустить анализ</button>
+        <span id="analysisStatus">Ожидание загрузки...</span>
+      </div>
+    </div>
+  </div>
+  <div id="tabResultsPanel" class="tab-content">
+    <div class="panel-section">
+      <div class="panel-row">
+        <button id="refreshEnrichedBtn">Обновить результаты</button>
+        <button id="exportEnrichedBtn" disabled>Экспорт результатов XLSX</button>
+        <input id="enrichedSearch" type="text" placeholder="Поиск по результатам" />
+      </div>
+      <div class="panel-row">
+        <span id="resultsStatus">Нет результатов</span>
+      </div>
+    </div>
+  </div>
+  <div id="grid" class="ag-theme-alpine"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/ag-grid-community@35.2.0/dist/ag-grid-community.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="./formatting.js"></script>
+  <script src="./column-metadata.js"></script>
+  <script src="./renderer.js"></script>
+</body>
+</html>
